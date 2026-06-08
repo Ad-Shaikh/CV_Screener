@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AI-powered CV screening tool. Upload a job description and multiple CVs to get ranked, justified candidate assessments using Claude.">
+<title>CV Screener · AI-powered candidate ranking</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- PDF.js for PDF text extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<!-- Mammoth for DOCX text extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+<style>
+:root {
+  --bg: #F7F4EC;
+  --bg-elevated: #FFFFFF;
+  --ink: #1A1A1A;
+  --ink-muted: #5C5C5C;
+  --ink-faint: #8A8A8A;
+  --line: rgba(26, 26, 26, 0.10);
+  --line-strong: rgba(26, 26, 26, 0.20);
+  --accent: #D4541A;
+  --accent-soft: #FCE9DD;
+  --success: #2D6A3F;
+  --success-soft: #E0EDDF;
+  --warn: #B8742D;
+  --warn-soft: #FAEEDA;
+  --danger: #A32D2D;
+  --danger-soft: #F8DDDD;
+
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131210;
+    --bg-elevated: #1C1B18;
+    --ink: #F0EDE5;
+    --ink-muted: #B5B0A4;
+    --ink-faint: #8A8578;
+    --line: rgba(240, 237, 229, 0.10);
+    --line-strong: rgba(240, 237, 229, 0.20);
+    --accent: #E8703A;
+    --accent-soft: #3A1F0F;
+    --success: #7BB585;
+    --success-soft: #1F2E1F;
+    --warn: #E5A663;
+    --warn-soft: #2E2014;
+    --danger: #E07878;
+    --danger-soft: #2E1414;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+
+.container { max-width: 980px; margin: 0 auto; padding: 0 1.5rem; }
+
+/* HEADER */
+header {
+  border-bottom: 1px solid var(--line);
+  padding: 1.25rem 0;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 50;
+  backdrop-filter: blur(8px);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.brand-mark {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  border-radius: 50%;
+  position: relative;
+  top: 6px;
+}
+
+.brand strong {
+  font-family: var(--sans);
+  font-weight: 500;
+  font-style: normal;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.header-links {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.header-links a {
+  text-decoration: none;
+  border-bottom: 1px dotted transparent;
+}
+
+.header-links a:hover {
+  border-bottom-color: var(--accent);
+}
+
+/* HERO */
+.hero {
+  padding: 4rem 0 2.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 1rem;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(48px, 7vw, 76px);
+  font-weight: 400;
+  line-height: 1.0;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.5rem;
+  max-width: 14ch;
+}
+
+.hero h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.hero p.lede {
+  font-size: 18px;
+  color: var(--ink-muted);
+  max-width: 58ch;
+  line-height: 1.6;
+}
+
+.hero-meta {
+  margin-top: 2rem;
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.hero-meta span strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* SECTIONS */
+section {
+  padding: 3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.section-number {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+
+.section-header h2 {
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.section-desc {
+  font-size: 14px;
+  color: var(--ink-muted);
+  max-width: 60ch;
+  margin-bottom: 1.5rem;
+}
+
+/* CARDS */
+.card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.card-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card-title::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid var(--line);
+}
+
+/* FORM */
+.field {
+  margin-bottom: 1.25rem;
+}
+
+.field:last-child { margin-bottom: 0; }
+
+.field label {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 0.4rem;
+  font-weight: 500;
+}
+
+.field label .hint {
+  font-weight: 400;
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
+input[type=text],
+input[type=password],
+input[type=number],
+textarea,
+select {
+  width: 100%;
+  font-family: var(--sans);
+  font-size: 14px;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--ink);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-elevated);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 100px;
+  font-family: var(--sans);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
+}
+
+@media(max-width: 640px) {
+  .row, .row-3 { grid-template-columns: 1fr; }
+}
+
+/* API KEY ROW */
+.key-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.key-status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint);
+}
+.dot.ok { background: var(--success); }
+.dot.err { background: var(--danger); }
+
+/* UPLOAD */
+.upload {
+  border: 2px dashed var(--line-strong);
+  border-radius: 8px;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--bg);
+}
+
+.upload:hover, .upload.drag {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.upload input { display: none; }
+
+.upload-icon {
+  font-size: 32px;
+  display: block;
+  margin-bottom: 0.5rem;
+  font-family: var(--serif);
+  color: var(--ink-muted);
+}
+
+.upload h3 {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.upload p {
+  font-size: 13px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+}
+
+.file-list {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.file-icon {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 3px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.file-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-size {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.file-remove {
+  border: none;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 0.25rem;
+}
+
+.file-remove:hover { color: var(--danger); }
+
+/* BUTTONS */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+
+.btn:hover {
+  border-color: var(--ink);
+  background: var(--bg);
+}
+
+.btn:active { transform: translateY(1px); }
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+  font-weight: 500;
+  padding: 0.85rem 1.75rem;
+  font-size: 15px;
+}
+
+.btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.btn-primary:disabled {
+  background: var(--ink-faint);
+  border-color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.btn-sm { padding: 0.5rem 1rem; font-size: 13px; }
+
+.run-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 2rem 0 0;
+}
+
+#run-status {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* PROGRESS LOG */
+.log {
+  margin-top: 1.5rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  font-family: var(--mono);
+  font-size: 12px;
+  max-height: 280px;
+  overflow-y: auto;
+  display: none;
+}
+
+.log p { color: var(--ink-muted); margin-bottom: 0.25rem; }
+.log p.ok { color: var(--success); }
+.log p.err { color: var(--danger); }
+.log p strong { color: var(--ink); font-weight: 500; }
+
+/* RESULTS */
+#results {
+  display: none;
+}
+
+.results-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.results-filters {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.results-filters select {
+  width: auto;
+  font-size: 13px;
+  padding: 0.4rem 0.75rem;
+}
+
+.results-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.result-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+  transition: border-color 0.15s;
+}
+
+.result-card:hover {
+  border-color: var(--line-strong);
+}
+
+.result-header {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  cursor: pointer;
+}
+
+.result-rank {
+  font-family: var(--serif);
+  font-size: 32px;
+  color: var(--ink-faint);
+  width: 50px;
+  line-height: 1;
+}
+
+.result-rank.top {
+  color: var(--accent);
+}
+
+.result-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-name {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-file {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.result-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.result-score {
+  font-family: var(--serif);
+  font-size: 36px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.badge-shortlist { background: var(--success-soft); color: var(--success); }
+.badge-maybe { background: var(--warn-soft); color: var(--warn); }
+.badge-reject { background: var(--danger-soft); color: var(--danger); }
+.badge-high { background: var(--success-soft); color: var(--success); }
+.badge-medium { background: var(--warn-soft); color: var(--warn); }
+.badge-low { background: var(--danger-soft); color: var(--danger); }
+
+.result-chevron {
+  font-family: var(--mono);
+  color: var(--ink-faint);
+  font-size: 14px;
+  transition: transform 0.2s;
+}
+
+.result-card.open .result-chevron {
+  transform: rotate(180deg);
+}
+
+.result-body {
+  display: none;
+  padding: 0 1.5rem 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.result-card.open .result-body {
+  display: block;
+}
+
+.result-summary {
+  padding: 1.25rem 0 1rem;
+  font-size: 14px;
+  color: var(--ink-muted);
+  line-height: 1.65;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+
+.dimension-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 32px;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bar-label {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.bar-track {
+  height: 6px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bar-value {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+@media(max-width: 640px) { .detail-grid { grid-template-columns: 1fr; } }
+
+.detail-block h4 {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.detail-list-item {
+  font-size: 13px;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+
+.detail-list-item .marker {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.detail-list-item.pos .marker { color: var(--success); }
+.detail-list-item.neg .marker { color: var(--danger); }
+
+.skills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.skill-tag {
+  font-size: 11px;
+  font-family: var(--mono);
+  padding: 3px 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  color: var(--ink-muted);
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+@media(max-width: 640px) { .meta-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.meta-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+}
+
+.meta-box-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  margin-bottom: 3px;
+}
+
+.meta-box-value {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+details.justifications {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+details.justifications summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  user-select: none;
+  list-style: none;
+}
+
+details.justifications summary::before {
+  content: '+ ';
+  font-weight: 500;
+}
+
+details.justifications[open] summary::before {
+  content: '− ';
+}
+
+.justify-list {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.justify-item {
+  padding: 0.6rem 0.85rem;
+  background: var(--bg);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 5px 5px 0;
+}
+
+.justify-item h5 {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  font-weight: 500;
+  margin-bottom: 0.3rem;
+}
+
+.justify-item p {
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+/* WEIGHTS */
+.weight-row {
+  display: grid;
+  grid-template-columns: 1fr 200px 50px;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.weight-row label { font-size: 13px; }
+.weight-row span { font-family: var(--mono); font-size: 13px; text-align: right; }
+.weight-row input[type=range] { width: 100%; padding: 0; }
+
+input[type=range] {
+  -webkit-appearance: none;
+  height: 4px;
+  background: var(--line-strong);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+  border: none;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+input[type=range]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid var(--bg);
+}
+
+/* CHECKBOX */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.checkbox-row input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
+.checkbox-row label { font-size: 13px; cursor: pointer; color: var(--ink-muted); }
+
+/* SPINNER */
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* EMPTY */
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--ink-muted);
+}
+
+.empty-state-icon {
+  font-family: var(--serif);
+  font-size: 48px;
+  font-style: italic;
+  color: var(--ink-faint);
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+/* INFO BLOCK */
+.info-block {
+  padding: 0.75rem 1rem;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  font-size: 13px;
+  color: var(--ink);
+  margin-bottom: 1rem;
+}
+
+.info-block strong { font-weight: 500; }
+
+/* FOOTER */
+footer {
+  padding: 3rem 0;
+  text-align: center;
+  color: var(--ink-faint);
+  font-size: 13px;
+  font-family: var(--mono);
+}
+
+footer a { color: var(--ink-muted); }
+
+footer .footer-tag {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--ink-muted);
+  margin-bottom: 0.5rem;
+}
+
+/* TABS */
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+}
+
+.tab {
+  padding: 0.75rem 1.25rem;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  transition: all 0.15s;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab.active {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.tab:hover:not(.active) { color: var(--ink-muted); }
+
+.tab-count {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 100px;
+}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container header-inner">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span>CV<em>·</em>Screener</span>
+      <strong style="color: var(--ink-faint); margin-left: 0.5rem;">v1.0</strong>
+    </div>
+    <nav class="header-links">
+      <a href="#how">How it works</a>
+      <a href="#app">App</a>
+      <a href="#" id="github-link" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="container">
+    <div class="hero-eyebrow">AI-powered candidate ranking</div>
+    <h1>Screen CVs the way a thoughtful recruiter <em>would</em>.</h1>
+    <p class="lede">Upload a job description and a stack of CVs. Get back ranked, justified, evidence-based assessments — with full transparency into every score. Powered by Claude. Runs entirely in your browser.</p>
+    <div class="hero-meta">
+      <span><strong>5</strong> scoring dimensions</span>
+      <span><strong>PDF · DOCX · TXT</strong> supported</span>
+      <span><strong>0</strong> server, <strong>0</strong> storage</span>
+      <span><strong>CSV · JSON</strong> export</span>
+    </div>
+  </div>
+</div>
+
+<section id="how">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-number">01 /</span>
+      <h2>How it works</h2>
+    </div>
+    <p class="section-desc">Each CV is converted to text, paired with the job description and a structured rubric, then evaluated by Claude. The model scores five dimensions (technical fit, experience, learning orientation, ownership, education), justifies each score with direct CV evidence, and returns structured JSON. Candidates are ranked and bucketed into <strong>Shortlist</strong>, <strong>Maybe</strong>, or <strong>Reject</strong>.</p>
+    <p class="section-desc">Nothing leaves your browser except the API call to Anthropic. Your key, the CVs, and the results never touch any other server.</p>
+  </div>
+</section>
+
+<section id="app">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-number">02 /</span>
+      <h2>The screener</h2>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="screen">Screen</button>
+      <button class="tab" data-tab="results">Results <span class="tab-count" id="tab-count" style="display:none;">0</span></button>
+      <button class="tab" data-tab="config">Config</button>
+    </div>
+
+    <!-- SCREEN TAB -->
+    <div id="panel-screen">
+      <div class="card">
+        <div class="card-title">API credentials</div>
+        <div class="field">
+          <label>Anthropic API key <span class="hint">— get one at console.anthropic.com</span></label>
+          <div class="key-row">
+            <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off" />
+            <div class="key-status" id="key-status">
+              <div class="dot"></div><span>Not set</span>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Model</label>
+            <select id="model-select">
+              <option value="claude-sonnet-4-20250514">Claude Sonnet 4 — balanced</option>
+              <option value="claude-opus-4-20250514">Claude Opus 4 — highest quality</option>
+              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 — fast & cheap</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Remember key in this browser <span class="hint">— optional</span></label>
+            <div class="checkbox-row" style="margin-top: 0.5rem;">
+              <input type="checkbox" id="remember-key" />
+              <label for="remember-key">Save to localStorage (not recommended on shared computers)</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Job description</div>
+        <div class="row">
+          <div class="field">
+            <label>Job title *</label>
+            <input type="text" id="jd-title" placeholder="e.g. Senior Backend Engineer" />
+          </div>
+          <div class="field">
+            <label>Department</label>
+            <input type="text" id="jd-dept" placeholder="e.g. Engineering" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Required skills <span class="hint">comma-separated</span></label>
+          <input type="text" id="jd-skills" placeholder="e.g. Python, FastAPI, PostgreSQL, Docker, REST APIs" />
+        </div>
+        <div class="field">
+          <label>Nice-to-have skills</label>
+          <input type="text" id="jd-nice" placeholder="e.g. Kubernetes, Redis, ML pipelines" />
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label>Min. experience (years)</label>
+            <input type="number" id="jd-exp" placeholder="3" min="0" />
+          </div>
+          <div class="field">
+            <label>Location</label>
+            <input type="text" id="jd-loc" placeholder="Remote / Dublin / EU" />
+          </div>
+          <div class="field">
+            <label>Seniority</label>
+            <select id="jd-seniority">
+              <option value="">— select —</option>
+              <option value="Intern / Junior">Intern / Junior</option>
+              <option value="Mid">Mid</option>
+              <option value="Senior">Senior</option>
+              <option value="Lead / Staff">Lead / Staff</option>
+              <option value="Manager">Manager</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Full job description <span class="hint">paste the JD for richer context</span></label>
+          <textarea id="jd-text" placeholder="Paste the full job description here for the most accurate scoring..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Candidate CVs</div>
+        <div class="upload" id="drop-zone">
+          <input type="file" id="file-input" multiple accept=".pdf,.txt,.docx,.doc,.md" />
+          <span class="upload-icon">↑</span>
+          <h3>Drop CVs here or click to upload</h3>
+          <p>PDF · DOCX · TXT — up to 30 files</p>
+        </div>
+        <div class="file-list" id="file-list"></div>
+      </div>
+
+      <div class="run-row">
+        <button class="btn btn-primary" id="run-btn">
+          <span>Run screening</span>
+          <span>→</span>
+        </button>
+        <button class="btn btn-sm" id="clear-btn">Clear all</button>
+        <span id="run-status"></span>
+      </div>
+
+      <div class="log" id="log"></div>
+    </div>
+
+    <!-- RESULTS TAB -->
+    <div id="panel-results" style="display:none;">
+      <div id="results-empty" class="empty-state">
+        <span class="empty-state-icon">∅</span>
+        <p>No results yet. Run a screening first.</p>
+      </div>
+      <div id="results" >
+        <div class="results-toolbar">
+          <div class="results-filters">
+            <select id="filter-decision">
+              <option value="">All decisions</option>
+              <option value="SHORTLIST">Shortlist only</option>
+              <option value="MAYBE">Maybe</option>
+              <option value="REJECT">Reject</option>
+            </select>
+            <select id="sort-by">
+              <option value="score">Sort by score</option>
+              <option value="name">Sort by name</option>
+              <option value="experience">Sort by experience</option>
+            </select>
+          </div>
+          <div class="results-actions">
+            <button class="btn btn-sm" id="export-csv">Export CSV</button>
+            <button class="btn btn-sm" id="export-json">Export JSON</button>
+          </div>
+        </div>
+        <div id="results-container"></div>
+      </div>
+    </div>
+
+    <!-- CONFIG TAB -->
+    <div id="panel-config" style="display:none;">
+      <div class="card">
+        <div class="card-title">Scoring weights</div>
+        <p class="section-desc" style="margin-bottom: 1.25rem;">Adjust how much each dimension contributes to the overall score. Weights are normalised automatically.</p>
+        <div id="weight-controls"></div>
+        <button class="btn btn-sm" id="reset-weights" style="margin-top: 1rem;">Reset to defaults</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Decision thresholds</div>
+        <div class="row">
+          <div class="field">
+            <label>Shortlist threshold <span class="hint">score ≥</span></label>
+            <input type="number" id="thresh-short" value="7.0" step="0.1" min="0" max="10" />
+          </div>
+          <div class="field">
+            <label>Reject threshold <span class="hint">score &lt;</span></label>
+            <input type="number" id="thresh-reject" value="4.0" step="0.1" min="0" max="10" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Bias & accuracy controls</div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="strip-pii" checked />
+          <label for="strip-pii">Instruct the model to ignore name, gender, age, and nationality when scoring</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="conservative" checked />
+          <label for="conservative">Conservative scoring — penalise vague or unverifiable claims</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="require-evidence" checked />
+          <label for="require-evidence">Require direct CV evidence for every score</label>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p class="footer-tag">Built for transparency, owned by humans.</p>
+    <p>AI assists, recruiters decide. <a href="#" id="footer-github" target="_blank" rel="noopener">View source on GitHub</a></p>
+  </div>
+</footer>
+
+<script>
+// ============================
+// PDF.js worker config
+// ============================
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// ============================
+// State
+// ============================
+const DEFAULT_DIMENSIONS = [
+  { key: 'technical_fundamentals', label: 'Technical skills', weight: 0.30 },
+  { key: 'relevant_experience', label: 'Relevant experience', weight: 0.25 },
+  { key: 'ai_curiosity', label: 'Learning & curiosity', weight: 0.15 },
+  { key: 'ownership_mindset', label: 'Ownership & impact', weight: 0.15 },
+  { key: 'education_certifications', label: 'Education & certs', weight: 0.15 },
+];
+
+let cvFiles = [];
+let allResults = [];
+let weights = DEFAULT_DIMENSIONS.map(d => ({ ...d }));
+
+// ============================
+// DOM refs
+// ============================
+const $ = id => document.getElementById(id);
+
+// ============================
+// Tabs
+// ============================
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => switchTab(t.dataset.tab));
+});
+
+function switchTab(name) {
+  ['screen', 'results', 'config'].forEach(tab => {
+    $('panel-' + tab).style.display = tab === name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === name);
+  });
+}
+
+// ============================
+// API key + localStorage
+// ============================
+$('api-key').addEventListener('input', e => {
+  validateKey(e.target.value.trim());
+  if ($('remember-key').checked) {
+    localStorage.setItem('cv_screener_key', e.target.value.trim());
+  }
+});
+
+$('remember-key').addEventListener('change', e => {
+  if (e.target.checked) {
+    localStorage.setItem('cv_screener_key', $('api-key').value.trim());
+  } else {
+    localStorage.removeItem('cv_screener_key');
+  }
+});
+
+function validateKey(key) {
+  const el = $('key-status');
+  if (!key) {
+    el.innerHTML = '<div class="dot"></div><span>Not set</span>';
+  } else if (key.startsWith('sk-ant-')) {
+    el.innerHTML = '<div class="dot ok"></div><span>Valid format</span>';
+  } else {
+    el.innerHTML = '<div class="dot err"></div><span>Check format</span>';
+  }
+}
+
+// Load saved key on start
+const savedKey = localStorage.getItem('cv_screener_key');
+if (savedKey) {
+  $('api-key').value = savedKey;
+  $('remember-key').checked = true;
+  validateKey(savedKey);
+}
+
+// ============================
+// File upload
+// ============================
+const dropZone = $('drop-zone');
+const fileInput = $('file-input');
+
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => addFiles(e.target.files));
+
+['dragenter', 'dragover'].forEach(ev => {
+  dropZone.addEventListener(ev, e => {
+    e.preventDefault();
+    dropZone.classList.add('drag');
+  });
+});
+
+['dragleave', 'drop'].forEach(ev => {
+  dropZone.addEventListener(ev, e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag');
+  });
+});
+
+dropZone.addEventListener('drop', e => {
+  addFiles(e.dataTransfer.files);
+});
+
+function addFiles(files) {
+  Array.from(files).forEach(f => {
+    if (cvFiles.length >= 30) return;
+    if (!cvFiles.find(x => x.name === f.name && x.size === f.size)) {
+      cvFiles.push(f);
+    }
+  });
+  renderFileList();
+}
+
+function renderFileList() {
+  $('file-list').innerHTML = cvFiles.map((f, i) => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    return `
+      <div class="file-item">
+        <span class="file-icon">${ext}</span>
+        <span class="file-name">${escapeHTML(f.name)}</span>
+        <span class="file-size">${(f.size / 1024).toFixed(0)} KB</span>
+        <button class="file-remove" data-i="${i}" aria-label="Remove">×</button>
+      </div>
+    `;
+  }).join('');
+
+  $('file-list').querySelectorAll('.file-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cvFiles.splice(parseInt(btn.dataset.i), 1);
+      renderFileList();
+    });
+  });
+}
+
+// ============================
+// Text extraction
+// ============================
+async function extractText(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if (ext === 'pdf') {
+    return await extractPDF(file);
+  } else if (ext === 'docx') {
+    return await extractDOCX(file);
+  } else {
+    return await file.text();
+  }
+}
+
+async function extractPDF(file) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let text = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    text += content.items.map(item => item.str).join(' ') + '\n\n';
+  }
+  return text.trim();
+}
+
+async function extractDOCX(file) {
+  const buf = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer: buf });
+  return result.value.trim();
+}
+
+// ============================
+// Prompt building
+// ============================
+function normaliseWeights() {
+  const total = weights.reduce((s, w) => s + w.weight, 0) || 1;
+  return weights.map(w => ({ ...w, weight: w.weight / total }));
+}
+
+function buildPrompt(cvText, jd) {
+  const stripPII = $('strip-pii').checked;
+  const conservative = $('conservative').checked;
+  const requireEvidence = $('require-evidence').checked;
+  const shortT = parseFloat($('thresh-short').value) || 7.0;
+  const rejectT = parseFloat($('thresh-reject').value) || 4.0;
+  const w = normaliseWeights();
+
+  return `You are an expert technical recruiter AI assistant. Evaluate this candidate CV against a specific job role and return a structured JSON assessment.
+
+## ROLE CONTEXT
+Job Title: ${jd.title}
+Department: ${jd.dept || 'Not specified'}
+Seniority: ${jd.seniority || 'Not specified'}
+Required Skills: ${jd.skills || 'Not specified'}
+Nice-to-Have Skills: ${jd.nice || 'Not specified'}
+Minimum Experience: ${jd.exp || 'Not specified'} years
+Location: ${jd.loc || 'Not specified'}
+${jd.fullJD ? '\nFull Job Description:\n' + jd.fullJD : ''}
+
+## SCORING RUBRIC
+Evaluate the candidate on exactly 5 dimensions, each scored 0-10.${conservative ? ' Apply CONSERVATIVE scoring — penalise vague claims, unquantified achievements, and buzzwords without supporting evidence.' : ''}
+${stripPII ? '\nIMPORTANT: When scoring, ignore the candidate\'s name, gender, age, nationality, photo, and any other demographic signals. Focus only on professional capabilities.' : ''}
+
+Scoring bands for each dimension:
+- 0-2: No relevant evidence
+- 3-4: Tangential or surface-level only
+- 5-6: Some directly relevant evidence
+- 7-8: Strong match with demonstrated outcomes
+- 9-10: Exceptional / expert-level
+
+Dimensions and weights (must use these exact weights):
+${w.map(d => `- ${d.label}: ${Math.round(d.weight * 100)}%`).join('\n')}
+
+## STRICT RULES
+1. Base ALL scores ONLY on information EXPLICITLY stated in the CV.
+2. Do NOT infer, assume, or hallucinate skills or experience.
+${requireEvidence ? '3. You MUST quote or closely paraphrase the specific CV text that supports each score.' : ''}
+4. If a claim is vague or unverifiable, score conservatively and flag it.
+5. overall_score = weighted average using the weights above. Round to 1 decimal.
+6. decision: >= ${shortT} → "SHORTLIST", ${rejectT} to ${(shortT - 0.1).toFixed(1)} → "MAYBE", < ${rejectT} → "REJECT"
+7. Return ONLY valid JSON. No preamble, no markdown fencing, no explanation outside the JSON.
+
+## CANDIDATE CV
+${cvText}
+
+## REQUIRED OUTPUT FORMAT (JSON)
+{
+  "candidate_name": "<extracted from CV or 'Unknown'>",
+  "overall_score": <number 0-10, 1 decimal>,
+  "decision": "<SHORTLIST | MAYBE | REJECT>",
+  "confidence_level": "<HIGH | MEDIUM | LOW>",
+  "scores": {
+    "technical_fundamentals": { "score": <0-10>, "justification": "<2-3 sentences with direct CV evidence>" },
+    "relevant_experience": { "score": <0-10>, "justification": "<2-3 sentences with direct CV evidence>" },
+    "ai_curiosity": { "score": <0-10>, "justification": "<2-3 sentences with direct CV evidence>" },
+    "ownership_mindset": { "score": <0-10>, "justification": "<2-3 sentences with direct CV evidence>" },
+    "education_certifications": { "score": <0-10>, "justification": "<2-3 sentences with direct CV evidence>" }
+  },
+  "key_strengths": ["<strength 1>", "<strength 2>", "<strength 3>"],
+  "red_flags": ["<flag 1 or 'None identified'>"],
+  "summary": "<3-4 sentence executive summary for the recruiter>",
+  "extracted_metadata": {
+    "years_of_experience": <number or null>,
+    "highest_education": "<string or 'Not specified'>",
+    "key_skills": ["<skill 1>", "<skill 2>", "<skill 3>"],
+    "location": "<string or 'Not specified'>",
+    "current_role": "<string or 'Not specified'>"
+  }
+}`;
+}
+
+// ============================
+// Run screening
+// ============================
+$('run-btn').addEventListener('click', runScreening);
+$('clear-btn').addEventListener('click', clearAll);
+
+async function runScreening() {
+  const apiKey = $('api-key').value.trim();
+  if (!apiKey) return alert('Please enter your Anthropic API key.');
+  if (!apiKey.startsWith('sk-ant-')) return alert('API key format looks wrong — should start with sk-ant-');
+  if (!$('jd-title').value.trim()) return alert('Please enter a job title.');
+  if (cvFiles.length === 0) return alert('Please upload at least one CV.');
+
+  const jd = {
+    title: $('jd-title').value.trim(),
+    dept: $('jd-dept').value.trim(),
+    skills: $('jd-skills').value.trim(),
+    nice: $('jd-nice').value.trim(),
+    exp: $('jd-exp').value.trim(),
+    loc: $('jd-loc').value.trim(),
+    seniority: $('jd-seniority').value,
+    fullJD: $('jd-text').value.trim()
+  };
+
+  const model = $('model-select').value;
+  allResults = [];
+  $('log').style.display = 'block';
+  $('log').innerHTML = '';
+  $('run-btn').disabled = true;
+  $('run-status').innerHTML = '<span class="spinner"></span> Processing...';
+
+  log(`<strong>Starting screening</strong> — ${cvFiles.length} CV${cvFiles.length > 1 ? 's' : ''} against "${jd.title}"`);
+
+  for (let i = 0; i < cvFiles.length; i++) {
+    const file = cvFiles[i];
+    log(`[${i + 1}/${cvFiles.length}] Extracting text: ${file.name}`);
+
+    try {
+      const cvText = await extractText(file);
+      if (!cvText || cvText.length < 50) {
+        log(`  ✗ Extraction returned too little text (${cvText?.length || 0} chars). Skipping.`, 'err');
+        continue;
+      }
+
+      log(`  → Extracted ${cvText.length} chars. Calling Claude...`);
+
+      const prompt = buildPrompt(cvText.slice(0, 25000), jd);
+
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 2000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ error: { message: resp.statusText } }));
+        log(`  ✗ API ${resp.status}: ${err.error?.message || 'Unknown error'}`, 'err');
+        continue;
+      }
+
+      const data = await resp.json();
+      const rawText = (data.content || []).map(c => c.text || '').join('');
+      const cleaned = rawText.replace(/```json\s*|\s*```/g, '').trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (e) {
+        // Try to extract JSON from response
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        if (match) {
+          try { parsed = JSON.parse(match[0]); }
+          catch { log(`  ✗ Could not parse JSON for ${file.name}`, 'err'); continue; }
+        } else {
+          log(`  ✗ No JSON in response for ${file.name}`, 'err');
+          continue;
+        }
+      }
+
+      parsed._filename = file.name;
+      parsed._raw_text_length = cvText.length;
+      allResults.push(parsed);
+      log(`  ✓ <strong>${parsed.candidate_name || 'Unknown'}</strong> — score ${parsed.overall_score} (${parsed.decision})`, 'ok');
+    } catch (e) {
+      log(`  ✗ Error processing ${file.name}: ${e.message}`, 'err');
+    }
+  }
+
+  $('run-btn').disabled = false;
+  const n = allResults.length;
+  $('run-status').innerHTML = `<strong>${n}</strong> CV${n !== 1 ? 's' : ''} screened.`;
+  log(`<strong>Done.</strong> ${n} candidate${n !== 1 ? 's' : ''} processed successfully.`, 'ok');
+
+  $('tab-count').textContent = n;
+  $('tab-count').style.display = n > 0 ? 'inline-block' : 'none';
+
+  if (n > 0) {
+    switchTab('results');
+    renderResults();
+  }
+}
+
+function clearAll() {
+  if (!confirm('Clear all inputs and results?')) return;
+  cvFiles = [];
+  allResults = [];
+  ['jd-title', 'jd-dept', 'jd-skills', 'jd-nice', 'jd-exp', 'jd-loc', 'jd-text'].forEach(id => $(id).value = '');
+  $('jd-seniority').value = '';
+  renderFileList();
+  $('log').style.display = 'none';
+  $('log').innerHTML = '';
+  $('run-status').textContent = '';
+  $('tab-count').style.display = 'none';
+}
+
+function log(msg, type) {
+  const p = document.createElement('p');
+  if (type) p.className = type;
+  p.innerHTML = msg;
+  $('log').appendChild(p);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+// ============================
+// Results rendering
+// ============================
+$('filter-decision').addEventListener('change', renderResults);
+$('sort-by').addEventListener('change', renderResults);
+
+function renderResults() {
+  const filter = $('filter-decision').value;
+  const sortBy = $('sort-by').value;
+
+  let data = allResults.filter(r => !filter || r.decision === filter);
+
+  if (sortBy === 'name') {
+    data.sort((a, b) => (a.candidate_name || '').localeCompare(b.candidate_name || ''));
+  } else if (sortBy === 'experience') {
+    data.sort((a, b) => (b.extracted_metadata?.years_of_experience || 0) - (a.extracted_metadata?.years_of_experience || 0));
+  } else {
+    data.sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
+  }
+
+  $('results-empty').style.display = allResults.length === 0 ? 'block' : 'none';
+  $('results').style.display = allResults.length > 0 ? 'block' : 'none';
+
+  $('results-container').innerHTML = data.map((r, i) => renderCard(r, i + 1)).join('');
+
+  // Attach toggle handlers
+  document.querySelectorAll('.result-header').forEach(h => {
+    h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
+  });
+}
+
+function scoreColor(s) {
+  if (s >= 7) return 'var(--success)';
+  if (s >= 4) return 'var(--warn)';
+  return 'var(--danger)';
+}
+
+function renderCard(r, rank) {
+  const scores = r.scores || {};
+  const meta = r.extracted_metadata || {};
+  const isTop = rank === 1 && r.decision === 'SHORTLIST';
+
+  const bars = DEFAULT_DIMENSIONS.map(d => {
+    const s = scores[d.key]?.score ?? 0;
+    return `
+      <div class="bar-row">
+        <span class="bar-label">${d.label}</span>
+        <div class="bar-track"><div class="bar-fill" style="width: ${s * 10}%; background: ${scoreColor(s)};"></div></div>
+        <span class="bar-value">${s}</span>
+      </div>`;
+  }).join('');
+
+  const strengths = (r.key_strengths || []).map(s =>
+    `<div class="detail-list-item pos"><span class="marker">✓</span>${escapeHTML(s)}</div>`
+  ).join('') || `<div class="detail-list-item"><span class="marker">—</span>No strengths noted</div>`;
+
+  const flags = (r.red_flags || []).filter(f => f && f !== 'None identified').map(s =>
+    `<div class="detail-list-item neg"><span class="marker">!</span>${escapeHTML(s)}</div>`
+  ).join('') || `<div class="detail-list-item"><span class="marker">—</span>None identified</div>`;
+
+  const skills = (meta.key_skills || []).slice(0, 10).map(s =>
+    `<span class="skill-tag">${escapeHTML(s)}</span>`
+  ).join('') || '<span class="skill-tag" style="opacity: 0.5;">None extracted</span>';
+
+  const decBadge = r.decision === 'SHORTLIST' ? 'badge-shortlist'
+                 : r.decision === 'MAYBE' ? 'badge-maybe' : 'badge-reject';
+  const confBadge = r.confidence_level === 'HIGH' ? 'badge-high'
+                 : r.confidence_level === 'MEDIUM' ? 'badge-medium' : 'badge-low';
+
+  return `
+    <div class="result-card">
+      <div class="result-header">
+        <span class="result-rank ${isTop ? 'top' : ''}">${String(rank).padStart(2, '0')}</span>
+        <div class="result-info">
+          <div class="result-name">${escapeHTML(r.candidate_name || 'Unknown')}</div>
+          <div class="result-file">${escapeHTML(r._filename || '')}</div>
+        </div>
+        <div class="result-meta">
+          <span class="badge ${decBadge}">${r.decision || '—'}</span>
+          <span class="badge ${confBadge}">${r.confidence_level || '—'}</span>
+          <span class="result-score" style="color: ${scoreColor(r.overall_score)};">${r.overall_score ?? '—'}</span>
+          <span class="result-chevron">▼</span>
+        </div>
+      </div>
+      <div class="result-body">
+        <p class="result-summary">${escapeHTML(r.summary || 'No summary available.')}</p>
+        <div class="dimension-bars">${bars}</div>
+        <div class="meta-grid">
+          <div class="meta-box">
+            <div class="meta-box-label">Experience</div>
+            <div class="meta-box-value">${meta.years_of_experience != null ? meta.years_of_experience + ' yrs' : '—'}</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-box-label">Education</div>
+            <div class="meta-box-value">${escapeHTML(meta.highest_education || '—')}</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-box-label">Location</div>
+            <div class="meta-box-value">${escapeHTML(meta.location || '—')}</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-box-label">Current role</div>
+            <div class="meta-box-value">${escapeHTML(meta.current_role || '—')}</div>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Key strengths</h4>
+            <div class="detail-list">${strengths}</div>
+          </div>
+          <div class="detail-block">
+            <h4>Red flags</h4>
+            <div class="detail-list">${flags}</div>
+          </div>
+        </div>
+        <div class="detail-block">
+          <h4>Extracted skills</h4>
+          <div class="skills-row">${skills}</div>
+        </div>
+        <details class="justifications">
+          <summary>Per-dimension justifications</summary>
+          <div class="justify-list">
+            ${DEFAULT_DIMENSIONS.map(d => `
+              <div class="justify-item">
+                <h5>${d.label} — ${scores[d.key]?.score ?? '—'}/10</h5>
+                <p>${escapeHTML(scores[d.key]?.justification || 'No justification provided.')}</p>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      </div>
+    </div>`;
+}
+
+// ============================
+// Weight controls
+// ============================
+function renderWeights() {
+  $('weight-controls').innerHTML = weights.map((d, i) => `
+    <div class="weight-row">
+      <label>${d.label}</label>
+      <input type="range" min="0" max="100" step="5" value="${Math.round(d.weight * 100)}" data-i="${i}" />
+      <span id="w-${i}">${Math.round(d.weight * 100)}%</span>
+    </div>
+  `).join('');
+
+  document.querySelectorAll('#weight-controls input[type=range]').forEach(input => {
+    input.addEventListener('input', e => {
+      const i = parseInt(e.target.dataset.i);
+      weights[i].weight = parseInt(e.target.value) / 100;
+      $('w-' + i).textContent = e.target.value + '%';
+    });
+  });
+}
+
+$('reset-weights').addEventListener('click', () => {
+  weights = DEFAULT_DIMENSIONS.map(d => ({ ...d }));
+  renderWeights();
+});
+
+renderWeights();
+
+// ============================
+// Exports
+// ============================
+$('export-csv').addEventListener('click', exportCSV);
+$('export-json').addEventListener('click', exportJSON);
+
+function exportCSV() {
+  const headers = ['Rank', 'Name', 'File', 'Overall Score', 'Decision', 'Confidence',
+                   ...DEFAULT_DIMENSIONS.map(d => d.label),
+                   'Experience (yrs)', 'Education', 'Location', 'Current Role',
+                   'Key Skills', 'Strengths', 'Red Flags', 'Summary'];
+  const sorted = [...allResults].sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
+  const rows = sorted.map((r, i) => [
+    i + 1,
+    r.candidate_name || '',
+    r._filename || '',
+    r.overall_score ?? '',
+    r.decision || '',
+    r.confidence_level || '',
+    ...DEFAULT_DIMENSIONS.map(d => r.scores?.[d.key]?.score ?? ''),
+    r.extracted_metadata?.years_of_experience ?? '',
+    r.extracted_metadata?.highest_education || '',
+    r.extracted_metadata?.location || '',
+    r.extracted_metadata?.current_role || '',
+    (r.extracted_metadata?.key_skills || []).join('; '),
+    (r.key_strengths || []).join('; '),
+    (r.red_flags || []).join('; '),
+    r.summary || ''
+  ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+
+  download('cv-screening-results.csv', [headers.join(','), ...rows].join('\n'), 'text/csv');
+}
+
+function exportJSON() {
+  download('cv-screening-results.json', JSON.stringify(allResults, null, 2), 'application/json');
+}
+
+function download(name, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 100);
+}
+
+// ============================
+// Utils
+// ============================
+function escapeHTML(str) {
+  if (str == null) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+</script>
+
+</body>
+</html>
