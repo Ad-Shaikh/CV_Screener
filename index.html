@@ -6,6 +6,16 @@
 <meta name="description" content="AI-powered CV screening tool. Upload a job description and multiple CVs to get ranked, justified candidate assessments using Claude.">
 <title>CV Screener · AI-powered candidate ranking</title>
 
+<!-- Open Graph / Social previews -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="CV Screener — AI candidate ranking">
+<meta property="og:description" content="Upload a JD and CVs. Get ranked, justified, evidence-based assessments. Runs in your browser, powered by Claude.">
+<meta property="og:url" content="https://ad-shaikh.github.io/CV_Screener/">
+<meta property="og:site_name" content="CV Screener">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CV Screener — AI candidate ranking">
+<meta name="twitter:description" content="Upload a JD and CVs. Get ranked, justified, evidence-based assessments. Runs in your browser, powered by Claude.">
+
 <!-- Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -948,6 +958,50 @@ input[type=range]::-moz-range-thumb {
 
 .info-block strong { font-weight: 500; }
 
+/* DEMO BANNER */
+.demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.25rem;
+  margin-bottom: 1.25rem;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+
+.demo-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.demo-banner-text strong {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.demo-banner-text span {
+  color: var(--ink-muted);
+}
+
+.btn-demo {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+  white-space: nowrap;
+}
+
+.btn-demo:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+
 /* FOOTER */
 footer {
   padding: 3rem 0;
@@ -1024,7 +1078,7 @@ footer .footer-tag {
     <nav class="header-links">
       <a href="#how">How it works</a>
       <a href="#app">App</a>
-      <a href="#" id="github-link" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://github.com/ad-shaikh/CV_Screener" id="github-link" target="_blank" rel="noopener">GitHub ↗</a>
     </nav>
   </div>
 </header>
@@ -1069,6 +1123,14 @@ footer .footer-tag {
 
     <!-- SCREEN TAB -->
     <div id="panel-screen">
+      <div class="demo-banner" id="demo-banner">
+        <div class="demo-banner-text">
+          <strong>First time here?</strong>
+          <span>View sample results with 5 candidates — no API key needed.</span>
+        </div>
+        <button class="btn btn-sm btn-demo" id="demo-btn">View demo results →</button>
+      </div>
+
       <div class="card">
         <div class="card-title">API credentials</div>
         <div class="field">
@@ -1244,7 +1306,7 @@ footer .footer-tag {
 <footer>
   <div class="container">
     <p class="footer-tag">Built for transparency, owned by humans.</p>
-    <p>AI assists, recruiters decide. <a href="#" id="footer-github" target="_blank" rel="noopener">View source on GitHub</a></p>
+    <p>AI assists, recruiters decide. <a href="https://github.com/ad-shaikh/CV_Screener" id="footer-github" target="_blank" rel="noopener">View source on GitHub</a></p>
   </div>
 </footer>
 
@@ -1852,6 +1914,198 @@ function escapeHTML(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+// ============================
+// Demo mode
+// ============================
+const DEMO_RESULTS = [
+  {
+    _filename: "priya_kapoor_cv.pdf",
+    candidate_name: "Priya Kapoor",
+    overall_score: 8.6,
+    decision: "SHORTLIST",
+    confidence_level: "HIGH",
+    scores: {
+      technical_fundamentals: { score: 9, justification: "CV lists 'production experience with PyTorch, LangChain, vector databases (Pinecone, Weaviate), and OpenAI/Anthropic APIs.' Built and deployed three RAG pipelines including one serving 50k MAU. Strong match across all required skills." },
+      relevant_experience: { score: 9, justification: "5 years total, including 'Senior ML Engineer at Stripe (2 years) building LLM-based fraud detection' and 'AI Lead at fintech startup, scaled NLP service to 100M+ requests/month.' Exceeds the 4-year minimum." },
+      ai_curiosity: { score: 9, justification: "Maintains an active blog with 'in-depth posts on transformer architectures' and contributes to LangChain (cited as 'core contributor, 40+ PRs merged'). Speaks at PyData and NeurIPS workshops." },
+      ownership_mindset: { score: 8, justification: "'Led end-to-end design and rollout of company-wide LLM evaluation framework' and 'mentored team of 4 junior engineers.' Quantified outcomes: 'reduced inference cost by 38%' and 'improved retrieval precision from 0.71 to 0.89.'" },
+      education_certifications: { score: 8, justification: "MSc Computer Science (ML specialisation) from Carnegie Mellon, BSc from IIT Delhi. AWS ML Specialty certification mentioned." }
+    },
+    key_strengths: [
+      "Production LLM experience at scale with quantified impact",
+      "Open-source contributions to core AI tooling (LangChain core contributor)",
+      "Strong communication signals: blog, conference talks, mentorship"
+    ],
+    red_flags: ["None identified"],
+    summary: "Exceptional senior AI engineer with deep production experience, open-source credibility, and clear leadership signals. Quantified business impact across multiple roles. Strong hire-with-confidence profile — recommend fast-tracking to the technical interview.",
+    extracted_metadata: {
+      years_of_experience: 5,
+      highest_education: "MSc Computer Science, CMU",
+      key_skills: ["PyTorch", "LangChain", "RAG", "Vector DBs", "OpenAI API", "Anthropic API", "Python", "AWS"],
+      location: "London, UK (Remote)",
+      current_role: "Senior ML Engineer at Stripe"
+    }
+  },
+  {
+    _filename: "marcus_oduya_resume.pdf",
+    candidate_name: "Marcus Oduya",
+    overall_score: 7.4,
+    decision: "SHORTLIST",
+    confidence_level: "HIGH",
+    scores: {
+      technical_fundamentals: { score: 7, justification: "Strong Python and FastAPI background, '4 years building production backend services.' Has used 'OpenAI API for content moderation pipeline' and 'experimented with Claude for internal tooling.' Lighter on vector DBs and RAG specifically." },
+      relevant_experience: { score: 8, justification: "'Backend Lead at Klarna for 3 years' with progressive responsibility. Built 'AI-augmented features serving 5M users.' Direct relevant experience just slightly outside core AI engineering role." },
+      ai_curiosity: { score: 8, justification: "Lists 'fast.ai practical deep learning' and 'Andrej Karpathy's Zero-to-Hero series' under continuous learning. Side project: 'open-source semantic search tool, 800+ stars on GitHub.'" },
+      ownership_mindset: { score: 8, justification: "'Owned migration of monolith to microservices, reducing p99 latency by 60%.' Led cross-functional team of 6. Clear initiative language throughout — 'proposed and built,' 'drove adoption.'" },
+      education_certifications: { score: 6, justification: "BSc Computer Engineering from KTH Stockholm. No advanced degree, no AI-specific certifications, but solid academic foundation." }
+    },
+    key_strengths: [
+      "Strong backend engineer with proven leadership and impact",
+      "Genuine self-directed AI learning with shipped side projects",
+      "Excellent quantified outcomes across multiple roles"
+    ],
+    red_flags: [
+      "Limited production RAG / vector DB experience — would need ramp-up time"
+    ],
+    summary: "Solid senior engineer making a credible transition toward AI engineering. Strong fundamentals, real ownership track record, and demonstrated self-directed learning. Recommend phone screen to assess depth on RAG and vector retrieval specifically.",
+    extracted_metadata: {
+      years_of_experience: 6,
+      highest_education: "BSc Computer Engineering, KTH",
+      key_skills: ["Python", "FastAPI", "PostgreSQL", "Docker", "Kubernetes", "OpenAI API", "AWS", "Microservices"],
+      location: "Stockholm, Sweden",
+      current_role: "Backend Lead at Klarna"
+    }
+  },
+  {
+    _filename: "lin_wei_cv.pdf",
+    candidate_name: "Lin Wei",
+    overall_score: 5.9,
+    decision: "MAYBE",
+    confidence_level: "MEDIUM",
+    scores: {
+      technical_fundamentals: { score: 6, justification: "MSc thesis on 'fine-tuning BERT for low-resource languages.' Strong PyTorch and HuggingFace experience but mostly academic. Lists Python, Docker, and basic AWS — no production LLM deployment mentioned." },
+      relevant_experience: { score: 4, justification: "'ML Research Intern at DeepMind (6 months)' and '1-year contract at a Series A startup.' Below the 4-year minimum experience requirement. Strong fundamentals but limited production scope." },
+      ai_curiosity: { score: 9, justification: "Active Kaggle profile (Master tier, top 0.3%). Has published two papers at ACL workshops and maintains a popular GitHub repo (1.2k stars) on multilingual NLP. Strong intellectual signals throughout." },
+      ownership_mindset: { score: 5, justification: "Academic and research-heavy. Quantified results in research context but limited evidence of cross-functional ownership or business outcomes. 'Built and trained model that outperformed baseline by 12%' but unclear if this shipped." },
+      education_certifications: { score: 8, justification: "MSc in NLP from University of Edinburgh (top program). BSc from Tsinghua. Distinguished academic record with publications." }
+    },
+    key_strengths: [
+      "Exceptional research credentials and publications in NLP",
+      "Top-tier Kaggle performance demonstrates genuine ML depth",
+      "Strong academic foundation from top programs"
+    ],
+    red_flags: [
+      "Below the 4-year minimum experience threshold",
+      "Limited production / business-impact experience"
+    ],
+    summary: "Strong technical and research candidate but with experience below the role's minimum. Could be a hire if the team has capacity to develop. Recommend discussing with hiring manager whether to consider for a slightly more junior version of the role.",
+    extracted_metadata: {
+      years_of_experience: 2,
+      highest_education: "MSc NLP, University of Edinburgh",
+      key_skills: ["PyTorch", "HuggingFace", "Python", "NLP", "BERT", "Multilingual ML"],
+      location: "Edinburgh, UK",
+      current_role: "ML Research Intern at DeepMind"
+    }
+  },
+  {
+    _filename: "james_okonkwo_resume.docx",
+    candidate_name: "James Okonkwo",
+    overall_score: 4.8,
+    decision: "MAYBE",
+    confidence_level: "MEDIUM",
+    scores: {
+      technical_fundamentals: { score: 5, justification: "Strong general backend (Java, Spring Boot, 8 years). Mentions 'integrated OpenAI API into customer chatbot' but limited evidence of deeper AI/ML work. No PyTorch, no vector DBs, no RAG experience listed." },
+      relevant_experience: { score: 6, justification: "Senior Software Engineer with 8 years experience. Significant tenure but most of it pre-LLM-era backend work. 'Lead engineer on customer service AI feature' is the only direct AI exposure." },
+      ai_curiosity: { score: 3, justification: "Lists 'attended internal LLM workshop' and 'completed Coursera DeepLearning.AI course' but no self-directed projects, GitHub activity, or signals of genuine engagement beyond formal training." },
+      ownership_mindset: { score: 6, justification: "Solid impact statements: 'led migration of legacy payment system' and 'managed team of 4.' Clear ownership in his domain, but mostly outside AI/ML." },
+      education_certifications: { score: 5, justification: "BSc Computer Science from University of Lagos. No advanced degree, no AI-specific certifications. AWS Solutions Architect certification mentioned (not AI-specific)." }
+    },
+    key_strengths: [
+      "Strong general backend engineering with leadership experience",
+      "Some production exposure to LLM APIs in a customer-facing feature"
+    ],
+    red_flags: [
+      "Genuine AI/ML depth is unclear — most signals are passive (workshops, courses)",
+      "No personal projects or self-directed learning evidence"
+    ],
+    summary: "Experienced senior engineer with strong fundamentals but a thin AI/ML profile. Would require substantial ramp on core competencies. Better fit for a senior backend role with AI exposure than a dedicated AI engineering position.",
+    extracted_metadata: {
+      years_of_experience: 8,
+      highest_education: "BSc Computer Science, University of Lagos",
+      key_skills: ["Java", "Spring Boot", "PostgreSQL", "AWS", "Microservices", "OpenAI API"],
+      location: "Lagos, Nigeria",
+      current_role: "Senior Software Engineer at Andela"
+    }
+  },
+  {
+    _filename: "sophie_laurent_cv.pdf",
+    candidate_name: "Sophie Laurent",
+    overall_score: 3.1,
+    decision: "REJECT",
+    confidence_level: "HIGH",
+    scores: {
+      technical_fundamentals: { score: 3, justification: "Background is primarily frontend (React, Vue, TypeScript). Mentions 'integrated ChatGPT widget into product page' but no Python, no ML frameworks, no backend AI work listed in the CV." },
+      relevant_experience: { score: 3, justification: "5 years as a frontend engineer. Tangentially related at best — has worked alongside AI features but no direct AI engineering experience demonstrated." },
+      ai_curiosity: { score: 4, justification: "Mentions 'taking Andrew Ng's ML course' and 'interested in transitioning to AI.' Some signal of intent but no concrete projects or shipped work to evaluate." },
+      ownership_mindset: { score: 4, justification: "'Owned design system rewrite' and 'led frontend guild' show ownership in her domain. Outside the AI scope of the role." },
+      education_certifications: { score: 2, justification: "BSc Visual Communications from ENSAD Paris. Not a technical/engineering degree. No relevant AI certifications." }
+    },
+    key_strengths: [
+      "Strong frontend engineering with design sensibility",
+      "Clear ownership signals in adjacent domain"
+    ],
+    red_flags: [
+      "Core technical requirements are not met",
+      "Significant career pivot would be required with limited supporting evidence"
+    ],
+    summary: "Strong frontend engineer but the technical profile does not match the AI Engineering role requirements. Recommend rejecting for this position but flagging for any frontend roles that may open.",
+    extracted_metadata: {
+      years_of_experience: 5,
+      highest_education: "BSc Visual Communications, ENSAD",
+      key_skills: ["React", "Vue", "TypeScript", "CSS", "Figma", "Design Systems"],
+      location: "Paris, France",
+      current_role: "Senior Frontend Engineer at Doctolib"
+    }
+  }
+];
+
+const DEMO_JD = {
+  title: "Senior AI Engineer",
+  dept: "Engineering",
+  skills: "Python, PyTorch or TensorFlow, LLM APIs (OpenAI/Anthropic), RAG, vector databases, FastAPI",
+  nice: "LangChain, Pinecone/Weaviate, AWS or GCP, open-source contributions",
+  exp: "4",
+  loc: "Remote (EU/UK)",
+  seniority: "Senior",
+  fullJD: "We're hiring a Senior AI Engineer to design and ship production LLM features. You'll own the full stack — from prompt engineering and retrieval pipelines to deployment and observability. We value engineers who learn fast, ship often, and write about what they build."
+};
+
+$('demo-btn').addEventListener('click', loadDemo);
+
+function loadDemo() {
+  // Pre-fill the JD form
+  $('jd-title').value = DEMO_JD.title;
+  $('jd-dept').value = DEMO_JD.dept;
+  $('jd-skills').value = DEMO_JD.skills;
+  $('jd-nice').value = DEMO_JD.nice;
+  $('jd-exp').value = DEMO_JD.exp;
+  $('jd-loc').value = DEMO_JD.loc;
+  $('jd-seniority').value = DEMO_JD.seniority;
+  $('jd-text').value = DEMO_JD.fullJD;
+
+  // Load demo results
+  allResults = JSON.parse(JSON.stringify(DEMO_RESULTS));
+  $('tab-count').textContent = allResults.length;
+  $('tab-count').style.display = 'inline-block';
+
+  // Hide the demo banner so it doesn't keep showing
+  $('demo-banner').style.display = 'none';
+
+  // Switch to results tab
+  switchTab('results');
+  renderResults();
 }
 </script>
 

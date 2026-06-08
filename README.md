@@ -4,9 +4,14 @@
 
 A single-page, zero-backend tool for screening multiple CVs against a single job description using Anthropic's Claude. Upload a JD, drop in a stack of CVs (PDF, DOCX, TXT), and get back ranked, evidence-based assessments — Shortlist / Maybe / Reject, with per-dimension scores and direct CV quotes supporting each one.
 
-## Live demo
+**[→ Try the live demo](https://ad-shaikh.github.io/CV_Screener/)** &nbsp;·&nbsp; No API key needed to view sample results.
 
-Open `index.html` directly in your browser, or deploy to GitHub Pages (see below).
+## Screenshot
+
+<!-- Drop a screenshot at docs/screenshot.png and uncomment the line below -->
+<!-- ![CV Screener](docs/screenshot.png) -->
+
+_Add a screenshot here once you've taken one — it dramatically increases click-through from GitHub._
 
 ## Features
 
@@ -18,26 +23,31 @@ Open `index.html` directly in your browser, or deploy to GitHub Pages (see below
 - **Bias controls** — Optional name/demographic stripping before scoring
 - **Decision routing** — Auto-buckets into Shortlist / Maybe / Reject with configurable thresholds
 - **Export** — CSV or JSON for handoff to ATS or downstream tools
+- **Demo mode** — Try the full output interface with sample results, no API key required
 - **Privacy-first** — Runs entirely client-side. No backend, no storage, no logging. Your API key stays in your browser.
 
-## Setup
+## Quick start
 
-### Option 1: Run locally
+### Option 1: Use the hosted version
+
+Visit **[ad-shaikh.github.io/CV_Screener](https://ad-shaikh.github.io/CV_Screener/)** and click "View demo results" to see the output, or paste your Anthropic API key to run a real screening.
+
+### Option 2: Run locally
 
 ```bash
-git clone https://github.com/<your-username>/cv-screener.git
-cd cv-screener
-# Just open index.html in your browser
+git clone https://github.com/ad-shaikh/CV_Screener.git
+cd CV_Screener
+# Just open index.html in your browser — no build step needed
 ```
 
-### Option 2: Deploy to GitHub Pages
+### Option 3: Deploy your own copy
 
-1. Push this repo to GitHub
+1. Fork this repo
 2. Go to **Settings → Pages**
 3. Set **Source** to `main` branch, root directory
-4. Visit `https://<your-username>.github.io/cv-screener/`
+4. Visit `https://<your-username>.github.io/CV_Screener/`
 
-That's it. Single static file, no build step.
+Single static file, no build pipeline, no dependencies to install.
 
 ## Usage
 
@@ -48,6 +58,8 @@ That's it. Single static file, no build step.
 5. Click **Run screening**.
 6. Review ranked results, expand each card for full justifications, and export.
 
+To explore without running anything, click **View demo results** on the Screen tab — it loads five sample candidates so you can see the full output interface.
+
 ## How it works
 
 ```
@@ -57,10 +69,10 @@ That's it. Single static file, no build step.
 └─────────────┘    └──────────────┘    └─────────────┘    └──────────────┘
                                               │
                                               ▼
-                                       ┌─────────────┐
+                                       ┌──────────────┐
                                        │  JD + rubric │
                                        │  + weights   │
-                                       └─────────────┘
+                                       └──────────────┘
 ```
 
 Each CV is paired with the job description and a structured rubric. Claude scores five dimensions on a 0–10 scale, justifies each with direct CV evidence, and returns JSON. The app validates the response, computes the weighted overall score, applies decision thresholds, and renders the ranked list.
@@ -92,7 +104,8 @@ The Config tab exposes:
 - Pure HTML, CSS, JavaScript — no framework, no build step
 - [PDF.js](https://github.com/mozilla/pdf.js) for PDF text extraction
 - [Mammoth.js](https://github.com/mwilliamson/mammoth.js) for DOCX extraction
-- Anthropic Messages API for evaluation
+- [Anthropic Messages API](https://docs.anthropic.com/) for evaluation
+- [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [IBM Plex Sans](https://fonts.google.com/specimen/IBM+Plex+Sans) for typography
 
 ## Privacy
 
@@ -108,10 +121,27 @@ The Config tab exposes:
 - **Cost** — At Claude Sonnet 4 rates, expect a few cents per CV. Use Haiku for cheaper bulk processing.
 - **API rate limits** apply. Large batches process sequentially to stay under the limit.
 
+## Roadmap
+
+Ideas for future versions — contributions welcome:
+
+- [ ] OCR fallback for image-based PDFs (Tesseract.js)
+- [ ] Multi-language CV support
+- [ ] Custom rubric templates per role
+- [ ] Side-by-side candidate comparison view
+- [ ] Bias audit dashboard (score distribution by inferred demographics)
+- [ ] BambooHR / Greenhouse / Lever integration
+
+## Contributing
+
+PRs welcome. For larger changes, open an issue first to discuss.
+
 ## License
 
 MIT. See [LICENSE](LICENSE) for details.
 
-## Acknowledgements
+## Author
 
-Originally inspired by a recruitment workflow design exercise. Generalised and rebuilt as an open tool.
+Built by [Adnan Shaikh](https://github.com/ad-shaikh). Originally inspired by a recruitment workflow design exercise, then generalised and rebuilt as an open tool.
+
+If you find this useful, a ⭐ on the repo goes a long way.
